@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Happy Birthday My Cheesecake</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#141a3c;--peri:#a6a8f5;--blush:#ffb6d2;--blue:#b7dcff;--rose:#e9b7a6;--cream:#fff4f8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--navy);font-family:Inter,system-ui,sans-serif;color:var(--cream)}
+canvas{display:block}
+#world{position:fixed;inset:0;touch-action:none;cursor:grab}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+.glass{background:rgba(32,34,82,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,214,232,.28)}
+button{font:500 13px Inter,sans-serif;color:var(--cream);cursor:pointer;border:1px solid rgba(255,214,232,.35);background:rgba(32,34,82,.6);border-radius:99px;padding:10px 15px}
+button:hover{background:rgba(120,100,180,.65)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header{position:fixed;top:max(14px,env(safe-area-inset-top));left:16px;right:16px;z-index:5;pointer-events:none}
+header h1{font:italic 500 clamp(22px,4vw,34px) 'Cormorant Garamond',serif;text-shadow:0 0 18px #ff8fc0}
+header p{font-size:12px;opacity:.85;margin-top:2px;text-shadow:0 1px 6px #141a3c}
+nav{position:fixed;z-index:6;top:calc(max(14px,env(safe-area-inset-top)) + 64px);right:12px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#joy{position:fixed;left:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:108px;height:108px;border-radius:50%;z-index:6;touch-action:none;display:none}
+#knob{position:absolute;left:31px;top:31px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--blush),var(--peri))}
+@media (pointer:coarse){#joy{display:block}}
+#player{position:fixed;z-index:8;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:430px;margin:auto;border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+#play{width:46px;height:46px;padding:0;font-size:17px;background:linear-gradient(135deg,#ff9cc4,#8fa4f5);flex:none}
+#track{flex:1;min-width:0}
+#track b{display:block;font:700 18px 'Cormorant Garamond',serif}
+#track span{font-size:11px;opacity:.75}
+#bar{height:3px;background:rgba(255,255,255,.18);margin-top:6px;border-radius:2px;overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,var(--blush),var(--blue))}
+#player a{font-size:12px;color:var(--blue);flex:none}
+#toast{position:fixed;z-index:25;left:50%;bottom:160px;transform:translate(-50%,10px);width:max-content;max-width:86vw;text-align:center;padding:12px 18px;border-radius:18px;font:italic 500 19px 'Cormorant Garamond',serif;opacity:0;pointer-events:none;transition:.3s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#cakebar{position:fixed;z-index:9;left:50%;bottom:100px;transform:translateX(-50%);display:none;gap:8px;white-space:nowrap}
+#cakebar.on{display:flex}
+#cakebar button{background:linear-gradient(135deg,#ff8fbd,#8d94ee)}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(10,12,34,.65);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.sheet{position:relative;width:100%;max-width:620px;max-height:90vh;overflow-y:auto;border-radius:28px;padding:40px 26px 32px;background:linear-gradient(165deg,rgba(62,55,120,.82),rgba(32,34,82,.88))}
+.sheet.wide{max-width:980px}
+.close{position:absolute;top:12px;right:12px;padding:7px 12px}
+.sheet h2{font:italic 700 34px 'Cormorant Garamond',serif;text-align:center;margin-bottom:20px;color:var(--blush)}
+#poemText{font:500 clamp(19px,4.6vw,23px)/1.95 'Cormorant Garamond',serif;text-align:center;white-space:pre-line}
+.cards{columns:3 230px;column-gap:16px}
+.card{break-inside:avoid;margin-bottom:16px;padding:22px 20px;color:#2b2350;font:italic 500 21px/1.45 'Cormorant Garamond',serif;box-shadow:0 10px 24px rgba(0,0,0,.28);position:relative}
+.card small{display:block;margin-top:12px;font:500 11px Inter;opacity:.65;text-align:right}
+.card:before{content:"";position:absolute;top:-6px;left:38%;width:58px;height:15px;background:rgba(255,255,255,.55);transform:rotate(-4deg)}
+#songBody{text-align:center;line-height:1.8}
+#songBody a{color:var(--blue)}
+#songBody button{margin:14px 6px 0}
+#loading{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:var(--navy);font:italic 500 26px 'Cormorant Garamond',serif}
+@media (max-width:600px){
+nav{flex-direction:row;left:10px;right:10px;justify-content:space-between;gap:4px}
+nav button{padding:8px 9px;font-size:12px}
+#cakebar{bottom:214px}#toast{bottom:268px}}
+</style>
+</head>
+<body>
+<div id="loading">Lighting the fairy lights for you…</div>
+<canvas id="world"></canvas>
+<canvas id="fx"></canvas>
+
+<header>
+  <h1>Happy Birthday My Cheesecake</h1>
+  <p id="hint">Drag to look, WASD or arrows to wander, tap things to open them</p>
+</header>
+<nav>
+  <button data-go="cake">Cake</button>
+  <button data-go="poem">Poem gift</button>
+  <button id="openCards">Cards</button>
+  <button data-go="cars">Cars</button>
+  <button id="count">Gifts 0</button>
+</nav>
+<div id="joy" class="glass" aria-label="Move joystick"><div id="knob"></div></div>
+<div id="cakebar">
+  <button id="cakeBtn">Light the candles</button>
+  <button id="micBtn">Blow with mic</button>
+</div>
+<div id="player" class="glass">
+  <button id="play" aria-label="Play birthday song">▶</button>
+  <div id="track"><b>Happy Birthday, Yash</b><span>Music box version</span><div id="bar"><div id="fill"></div></div></div>
+  <a id="plink" target="_blank" rel="noopener">Playlist</a>
+</div>
+<div id="toast" class="glass" role="status"></div>
+
+<div class="modal" id="poemModal" role="dialog" aria-modal="true"><div class="sheet glass"><button class="close">Close</button><h2>For you, my beloved</h2><div id="poemText">When you tell me my beloved
+You want to be alone
+I will kiss your forehead and let you be
+Be it for days or months
+I will tell you I am your Sona for eternities.
+You might tell me I'm exasperating you
+Triggering you
+Irritating you
+You might even call me something which breaks my heart in chunks
+But trust me
+I will hold you closer
+Bow down
+So you can breathe.
+I'll tell you how I have built a home in your heart
+Which you may leave for thunder
+I'll make sure when the monsoon comes,
+You never need to leave.
+I'll make sure that every inch of your heart is healed
+Healed in my presence
+And might be, breaking in my absence
+As shall I hold you closer to my soul
+I'll make sure
+You know you are loved
+Not in a way most people do
+But in a way nobody would dare to
+All by me.
+I'll let you know even if there are a thousand people loving you, I'm the one loving you the most
+And if there is only one person loving you
+It must be only me.
+When you crashout due to future
+I'll tell you how stars don't dim their light because of meteors
+Shooting stars still carry wishes
+They fulfill them.
+My beloved,my love
+You are my one one
+I hope you believe it
+You are always enough.
+-Sona</div></div></div>
+
+<div class="modal" id="cardsModal" role="dialog" aria-modal="true"><div class="sheet wide glass"><button class="close">Close</button><h2>Little notes for Yash</h2><div class="cards" id="cards"></div></div></div>
+
+<div class="modal" id="songModal" role="dialog" aria-modal="true"><div class="sheet glass"><button class="close">Close</button><h2>Your birthday song</h2><div id="songBody"><p>A tiny music box, playing just for you.</p><button id="play2">Play or pause</button><p style="margin-top:14px"><a id="plink2" target="_blank" rel="noopener">Open the birthday playlist</a></p></div></div></div>
+
+<div class="modal" id="wishModal" role="dialog" aria-modal="true"><div class="sheet glass"><button class="close">Close</button><h2>Your wish is on its way</h2><p style="text-align:center;font:italic 500 23px/1.7 'Cormorant Garamond',serif">Happy birthday, Yash.<br>May every quiet thing you just asked for find you this year.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ===== EASY EDITS ===== */
+const PLAYLIST_URL = "https://www.youtube.com/results?search_query=romantic+birthday+songs+playlist"; // paste your own playlist link here
+const CARDS = [
+ ["You are always enough. Even on the days you argue with me about it.","#ffc4da"],
+ ["Stars don't dim because a meteor passed by. Neither should you.","#c3e2ff"],
+ ["If you need quiet, I'll give you a forehead kiss and keep the light on.","#c9caff"],
+ ["My favourite place is the little home I built in your heart.","#f1c9b8"],
+ ["When your monsoon comes, stay in. I'll make the chai.","#2e356b"],
+ ["A thousand people can love you. I'm still competing for first place.","#ffd9e8"],
+ ["My one one. That's it, that's the note.","#d8ecff"],
+ ["The future is loud. Come sit with me where it's soft.","#dcd3ff"],
+ ["You're my cheesecake: sweet, a little dramatic, worth every bite.","#ffe0d2"],
+ ["I hope this year is gentle with the person I love most.","#3b3f7d"],
+ ["Every shooting star up there is carrying one wish for you.","#f7bfd9"],
+ ["Happy birthday, beloved. Come find all your presents.","#b9d4ff"]
+];
+const NOTES = [
+ "A coupon for one forehead kiss, no expiry.","One whole hour of my undivided attention.","A hug that lasts until you let go first.",
+ "You win the next argument. Just one.","Your favourite food, on me.","A reminder: you are so loved.","One late night call, any night you want.",
+ "A promise to be patient on your hard days.","A walk under the moon, just us.","Permission to be dramatic all day.",
+ "A playlist made only for you.","One wish from me, within reason.","A slow dance in the kitchen.","I'm proud of you. Truly.",
+ "A date of your choosing.","A handwritten letter, coming soon."
+];
+
+/* ===== SETUP ===== */
+const $ = s => document.querySelector(s), rand = (a,b) => a + Math.random()*(b-a), pick = a => a[Math.random()*a.length|0];
+$("#plink").href = $("#plink2").href = PLAYLIST_URL;
+CARDS.forEach(([t,c],i)=>{
+  const d=document.createElement("div"); d.className="card"; d.textContent=t;
+  d.style.background=c; d.style.transform=`rotate(${(i%3-1)*1.4}deg)`;
+  d.style.borderRadius=["4px","22px","4px 30px"][i%3];
+  if(c[1]==="2"||c[1]==="3") d.style.color="#fff4f8";
+  const s=document.createElement("small"); s.textContent="love, Sona"; d.appendChild(s); $("#cards").appendChild(d);
+});
+const open = id => $(id).classList.add("on");
+const closeAll = () => document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"));
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{ if(e.target===m||e.target.classList.contains("close")) closeAll(); }));
+$("#openCards").onclick=()=>open("#cardsModal");
+let toastT; function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"),3200); }
+
+/* ===== 2D EFFECTS ===== */
+const fx=$("#fx"), c2=fx.getContext("2d"), parts=[];
+function sizeFx(){ fx.width=innerWidth; fx.height=innerHeight; } sizeFx();
+function heart(x,y,s,color){ c2.fillStyle=color; c2.beginPath(); c2.moveTo(x,y+s*.35);
+  c2.bezierCurveTo(x-s,y-s*.35,x-s*.45,y-s,x,y-s*.4); c2.bezierCurveTo(x+s*.45,y-s,x+s,y-s*.35,x,y+s*.35); c2.fill(); }
+function burst(x=innerWidth/2,y=innerHeight/2,n=40){ for(let i=0;i<n;i++){const a=rand(0,6.28),v=rand(1,6);
+  parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,s:rand(4,13),life:1,h:Math.random()<.6,c:pick(["#ff9cc8","#b7dcff","#ffe3b0","#cfc2ff"])});} }
+const floaters=Array.from({length:16},()=>({x:Math.random(),y:Math.random(),s:rand(5,11),v:rand(.0003,.001),c:pick(["rgba(255,160,200,.55)","rgba(170,205,255,.55)"]),p:rand(0,6)}));
+function drawFx(t){
+  c2.clearRect(0,0,fx.width,fx.height);
+  floaters.forEach(f=>{ f.y-=f.v; if(f.y<-.05){f.y=1.05;f.x=Math.random();} heart(f.x*fx.width+Math.sin(t+f.p)*14,f.y*fx.height,f.s,f.c); });
+  for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=.08; p.life-=.014;
+    if(p.life<=0){parts.splice(i,1);continue;} c2.globalAlpha=p.life;
+    if(p.h) heart(p.x,p.y,p.s,p.c); else { c2.fillStyle=p.c; c2.fillRect(p.x-1,p.y-p.s/2,2,p.s); c2.fillRect(p.x-p.s/2,p.y-1,p.s,2); }
+    c2.globalAlpha=1; }
+}
+
+/* ===== AUDIO ===== */
+let ac;
+const audio=()=>{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==="suspended") ac.resume(); return ac; };
+function tone(f,when,dur,vol=.12,type="sine",out){ const a=audio(),o=a.createOscillator(),g=a.createGain();
+  o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0,when); g.gain.linearRampToValueAtTime(vol,when+.02); g.gain.exponentialRampToValueAtTime(.001,when+dur);
+  o.connect(g); g.connect(out||a.destination); o.start(when); o.stop(when+dur+.05); }
+const chime=()=>{ const t=audio().currentTime; [784,988,1175,1568].forEach((f,i)=>tone(f,t+i*.09,.8,.09)); };
+// Happy Birthday (public domain): [MIDI note, beats]
+const SONG=[[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],[67,.75],[67,.25],[79,1],[76,1],[72,1],[71,1],[69,1],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,2]];
+const BEAT=.52, LEN=SONG.reduce((s,n)=>s+n[1],0)*BEAT+1.2;
+let playing=false, songStart=0, songGain, loopT;
+function schedule(){ const a=audio(); songGain=a.createGain(); songGain.connect(a.destination); songStart=a.currentTime+.05; let t=songStart;
+  SONG.forEach(([m,b])=>{ const f=440*Math.pow(2,(m-69)/12); tone(f,t,b*BEAT+.6,.14,"sine",songGain); tone(f*2,t,.4,.04,"triangle",songGain); t+=b*BEAT; });
+  loopT=setTimeout(schedule,LEN*1000); }
+function toggleSong(){ playing=!playing;
+  if(playing) schedule(); else { clearTimeout(loopT); songGain.disconnect(); $("#fill").style.width="0"; }
+  $("#play").textContent=playing?"❚❚":"▶"; $("#play").setAttribute("aria-label",playing?"Pause birthday song":"Play birthday song");
+  if(playing) burst(innerWidth/2,innerHeight-60,30); }
+$("#play").onclick=$("#play2").onclick=toggleSong;
+
+/* ===== 3D WORLD ===== */
+if(!window.THREE){ $("#loading").textContent="The 3D world couldn't load. Check your internet and refresh."; }
+else Promise.race([Promise.all([document.fonts.load("700 100px 'Cormorant Garamond'"),document.fonts.load("italic 700 58px 'Cormorant Garamond'")]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(init);
+
+function init(){
+const V=THREE.Vector3;
+const renderer=new THREE.WebGLRenderer({canvas:$("#world"),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75)); renderer.setSize(innerWidth,innerHeight);
+const scene=new THREE.Scene(); scene.fog=new THREE.Fog(0x7a6aa8,70,210);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,900);
+scene.add(new THREE.HemisphereLight(0xc9ccff,0x5a3f6e,.75));
+const sun=new THREE.DirectionalLight(0xffc7a0,.45); sun.position.set(-40,18,30); scene.add(sun);
+const moonL=new THREE.DirectionalLight(0xa9c4ff,.35); moonL.position.set(30,40,-30); scene.add(moonL);
+
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.1},o));
+const metal=c=>mat(c,{metalness:.65,roughness:.22,emissive:c,emissiveIntensity:.22});
+const mesh=(g,m,x=0,y=0,z=0,p=scene)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o;};
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d), cyl=(a,b,h,s=32)=>new THREE.CylinderGeometry(a,b,h,s), sph=(r,s=12)=>new THREE.SphereGeometry(r,s,s);
+const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const height=(x,z)=>smooth(30,62,Math.hypot(x,z))*(Math.sin(x*.07)*4+Math.cos(z*.055)*4.5+Math.sin((x+z)*.031)*5+3);
+const tappables=[];
+const tappable=(obj,fn)=>{obj.userData.tap=fn;tappables.push(obj);return obj;};
+function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
+const glowTex=canvasTex(64,64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,"#fff");r.addColorStop(.25,"rgba(255,255,255,.7)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64);});
+const glow=(c,s,x,y,z,p=scene,o=1)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sp.scale.set(s,s,1);sp.position.set(x,y,z);p.add(sp);return sp;};
+function label(text,x,y,z,p=scene,w=6){const t=canvasTex(512,128,g=>{g.font="italic 700 58px 'Cormorant Garamond', serif";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#ff6fae";g.shadowBlur=18;g.fillStyle="#fff4f8";g.fillText(text,256,64);g.fillText(text,256,64);});
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(w,w/4,1);s.position.set(x,y,z);p.add(s);return s;}
+
+/* sky */
+mesh(sph(450,40),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+ vertexShader:"varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+ fragmentShader:`varying vec3 v;void main(){float h=normalize(v).y;
+ vec3 c=mix(vec3(1.,.77,.55),vec3(1.,.64,.79),smoothstep(0.,.08,h));
+ c=mix(c,vec3(.62,.62,.93),smoothstep(.07,.24,h));c=mix(c,vec3(.24,.22,.52),smoothstep(.22,.5,h));
+ c=mix(c,vec3(.06,.08,.21),smoothstep(.48,.95,h));gl_FragColor=vec4(c,1.);}`}));
+const starPos=[];for(let i=0;i<1400;i++){const a=rand(0,6.28),e=Math.asin(rand(.18,1));starPos.push(Math.cos(a)*Math.cos(e)*420,Math.sin(e)*420,Math.sin(a)*Math.cos(e)*420);}
+const sg=new THREE.BufferGeometry();sg.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
+const stars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false,transparent:true}));scene.add(stars);
+const moonTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle="#f4ecf6";g.fillRect(0,0,w,h);for(let i=0;i<130;i++){const x=rand(0,w),y=rand(0,h),r=Math.pow(Math.random(),3)*30+3;
+ g.fillStyle="rgba(150,135,185,.28)";g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle="rgba(255,255,255,.7)";g.lineWidth=2;g.beginPath();g.arc(x,y,r,.6,3.4);g.stroke();}});
+mesh(sph(20,40),new THREE.MeshBasicMaterial({map:moonTex,fog:false}),95,105,-270);
+glow(0xcfc4ff,95,95,105,-268,scene,.45);
+const shoot=[0,1].map(()=>{const g=new THREE.BufferGeometry().setFromPoints([new V(),new V(14,5,0)]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xfff2d8,transparent:true,fog:false}));l.visible=false;scene.add(l);return {l,life:0,wait:rand(1,7)};});
+
+/* terrain */
+const tg=new THREE.PlaneGeometry(320,320,180,180);tg.rotateX(-Math.PI/2);
+const tp=tg.attributes.position,cols=[],low=new THREE.Color(0x4d4a86),high=new THREE.Color(0x9a78b0),mint=new THREE.Color(0x4f7d8c);
+for(let i=0;i<tp.count;i++){const x=tp.getX(i),z=tp.getZ(i),y=height(x,z);tp.setY(i,y);const c=low.clone().lerp(high,smooth(0,14,y)).lerp(mint,(Math.sin(x*.13)*Math.sin(z*.11)+1)*.3);cols.push(c.r,c.g,c.b);}
+tg.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));tg.computeVertexNormals();
+mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));
+mesh(new THREE.CircleGeometry(14,64),mat(0x8d7bb8,{roughness:.35,metalness:.3}),0,.04,0).rotation.x=-Math.PI/2;
+[14,9].forEach(r=>mesh(new THREE.TorusGeometry(r,.09,8,100),new THREE.MeshBasicMaterial({color:0xffc2dd}),0,.1,0).rotation.x=Math.PI/2);
+/* glowing paths */
+const pathPts=[];for(let p=0;p<5;p++){const a=p*Math.PI*2/5+.63;for(let r=15;r<95;r+=.9){const b=a+Math.sin(r*.07)*.25;
+ [-1.3,1.3].forEach(o=>{const x=Math.cos(b)*r-Math.sin(b)*o,z=Math.sin(b)*r+Math.cos(b)*o;pathPts.push(x,height(x,z)+.25,z);});}}
+const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(pathPts,3));
+scene.add(new THREE.Points(pg,new THREE.PointsMaterial({color:0xffdca8,size:.75,map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));
+/* flowers */
+const fl=new THREE.InstancedMesh(sph(.17,6),new THREE.MeshBasicMaterial(),1100),dum=new THREE.Object3D(),fc=[0xffa9cd,0xbfe0ff,0xfff0f6,0xc7b8ff].map(c=>new THREE.Color(c));
+for(let i=0;i<1100;i++){const a=rand(0,6.28),r=rand(15,100),x=Math.cos(a)*r,z=Math.sin(a)*r;dum.position.set(x,height(x,z)+.2,z);dum.updateMatrix();fl.setMatrixAt(i,dum.matrix);fl.setColorAt(i,pick(fc));}scene.add(fl);
+/* blossom trees */
+for(let i=0;i<40;i++){const a=rand(0,6.28),r=rand(42,115),x=Math.cos(a)*r,z=Math.sin(a)*r;if(z>0&&Math.abs(x)<14&&z<60)continue;
+ const g=new THREE.Group();g.position.set(x,height(x,z),z);scene.add(g);mesh(cyl(.25,.45,4,7),mat(0x5b3d5e),0,2,0,g);
+ const m=mat(pick([0xff9fc6,0xc5aef5,0xffc3dc]),{emissive:0x55203f,emissiveIntensity:.35,flatShading:true});
+ [[0,5,0,2],[1.3,4.3,.4,1.3],[-1.2,4.4,-.3,1.4]].forEach(([px,py,pz,s])=>mesh(new THREE.IcosahedronGeometry(s,1),m,px,py,pz,g));}
+/* fairy lights */
+const bulbs=[];for(let i=0;i<10;i++){const a=i/10*6.283,b=(i+1)/10*6.283,A=new V(Math.cos(a)*18,6,Math.sin(a)*18),B=new V(Math.cos(b)*18,6,Math.sin(b)*18);
+ mesh(cyl(.08,.12,6,6),metal(0xe9b7a6),A.x,3,A.z);const pts=[];
+ for(let k=0;k<=12;k++){const t=k/12,p=A.clone().lerp(B,t);p.y-=Math.sin(t*Math.PI)*1.4;pts.push(p);if(k<12)bulbs.push(glow(pick([0xffd9a0,0xffb0d4,0xbfdcff]),.9,p.x,p.y-.1,p.z));}
+ scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x2a2355})));}
+
+/* 3D title: stacked layers give it depth */
+const title=new THREE.Group();title.position.set(0,18.5,-18);scene.add(title);
+const titleTex=(front)=>canvasTex(2048,640,g=>{g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
+ const line=(t,y,s)=>{g.font=`700 ${s}px 'Cormorant Garamond', serif`;
+  if(front){const gr=g.createLinearGradient(0,y-s/2,0,y+s/2);gr.addColorStop(0,"#ffffff");gr.addColorStop(.55,"#ffc0da");gr.addColorStop(1,"#a9cdff");
+   g.shadowColor="#ff70b0";g.shadowBlur=35;g.fillStyle=gr;g.fillText(t,1024,y,1960);g.shadowBlur=0;g.strokeStyle="#fff";g.lineWidth=3;g.strokeText(t,1024,y,1960);}
+  else{g.fillStyle="#8a4f94";g.fillText(t,1024,y,1960);}};
+ line("HAPPY BIRTHDAY,",180,210);line("MY YASH",450,300);});
+const back=titleTex(false),front=titleTex(true);
+for(let i=9;i>=0;i--){const m=mesh(new THREE.PlaneGeometry(34,10.6),new THREE.MeshBasicMaterial({map:i?back:front,transparent:true,alphaTest:i?.5:.02,fog:false,depthWrite:i>0}),0,0,-i*.09,title);m.renderOrder=10-i;}
+
+/* ===== CAKE ===== */
+const cake=new THREE.Group();scene.add(cake);
+mesh(cyl(1.2,2.2,1.6),metal(0xe9b7a6),0,.8,0,cake);mesh(cyl(5,5,.3,64),metal(0xf3cdbd),0,1.7,0,cake);
+function heartShape(s){const h=new THREE.Shape();h.moveTo(0,-s);h.bezierCurveTo(-s*.3,-s*.6,-s*1.15,-s*.1,-s*1.1,s*.35);
+ h.bezierCurveTo(-s*1.05,s,-s*.2,s*1.05,0,s*.45);h.bezierCurveTo(s*.2,s*1.05,s*1.05,s,s*1.1,s*.35);h.bezierCurveTo(s*1.15,-s*.1,s*.3,-s*.6,0,-s);return h;}
+const pearl=metal(0xfff1f6);
+function pearls(r,y,n,s){for(let i=0;i<n;i++){const a=i/n*6.283;mesh(sph(s,8),pearl,Math.cos(a)*r,y,Math.sin(a)*r,cake);}}
+function tier(r,h,y,c){mesh(cyl(r,r,h,64),mat(c,{roughness:.4,emissive:c,emissiveIntensity:.12}),0,y+h/2,0,cake);
+ pearls(r+.04,y+.16,Math.round(r*26),.14);pearls(r-.05,y+h,Math.round(r*19),.18);
+ for(let i=0,n=Math.round(r*7);i<n;i++){const a=i/n*6.283; // piped swags and drips
+  const sw=mesh(new THREE.TorusGeometry(Math.PI*r/n*.85,.06,6,14,Math.PI),mat(0xfff4f8),Math.cos(a)*(r+.03),y+h-.28,Math.sin(a)*(r+.03),cake);sw.rotation.set(0,Math.PI/2-a,Math.PI);
+  mesh(sph(.09),metal(0xff9cc4),Math.cos(a+3.14/n)*(r+.08),y+h-.3,Math.sin(a+3.14/n)*(r+.08),cake);}}
+tier(3.8,2,1.85,0xffaccb); tier(2.8,1.9,3.85,0xaed4ff);
+const top=mesh(new THREE.ExtrudeGeometry(heartShape(1.75),{depth:1.1,bevelEnabled:true,bevelSize:.15,bevelThickness:.15,curveSegments:24}),mat(0xffb8d6,{emissive:0xff6fa8,emissiveIntensity:.15}),0,5.9,0,cake);
+top.rotation.x=-Math.PI/2;
+heartShape(1.85).getSpacedPoints(46).forEach(p=>mesh(sph(.12,8),pearl,p.x,7.14,-p.y,cake));
+const hg=new THREE.ExtrudeGeometry(heartShape(.27),{depth:.08,bevelEnabled:true,bevelSize:.04,bevelThickness:.04});
+const hearts=[metal(0xff7fb3),metal(0x8fbcff),metal(0xf1c0a8)];
+for(let i=0;i<34;i++){const t=i/33,a=t*9+.3,r=t<.45?2.95:3.95,y=t<.45?5.5-t*3:3.55-(t-.45)*2.6;
+ if(t<.45&&Math.sin(a)>.75)continue;const h=mesh(hg,hearts[i%3],Math.cos(a)*r,y,Math.sin(a)*r,cake);h.rotation.y=Math.PI/2-a;h.rotation.z=Math.sin(i)*.4;}
+const topper=mesh(hg,metal(0xff7fb3),0,9.55,-.7,cake);topper.scale.set(2.6,2.6,1.6);mesh(cyl(.04,.04,2,6),metal(0xf1c0a8),0,8.1,-.7,cake);
+const nameTex=canvasTex(512,200,g=>{g.font="700 150px 'Cormorant Garamond', serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=16;g.strokeStyle="#fff";g.strokeText("YASH",256,108);g.fillStyle="#3b2f7a";g.fillText("YASH",256,108);});
+const plate=mesh(new THREE.CylinderGeometry(2.9,2.9,1.2,40,1,true,-.55,1.1),new THREE.MeshBasicMaterial({map:nameTex,transparent:true}),0,4.75,0,cake);plate.renderOrder=2;
+const candles=[];[[-.95,-.25],[-.48,.35],[0,-.3],[.48,.35],[.95,-.25]].forEach(([x,z],i)=>{
+ mesh(cyl(.1,.1,1,10),mat(i%2?0xaed4ff:0xff9cc4),x,7.7,z,cake);mesh(cyl(.02,.02,.2,5),mat(0x333333),x,8.28,z,cake);
+ const f=glow(0xffc065,1,x,8.55,z,cake);f.visible=false;candles.push(f);});
+const flameL=new THREE.PointLight(0xffb060,0,18,2);flameL.position.set(0,9,1);cake.add(flameL);
+glow(0xff9ccb,16,0,5,-2,cake,.22);
+
+const smoke=[];let lit=false;
+function lightCandles(){lit=true;candles.forEach(f=>f.visible=true);chime();$("#cakeBtn").textContent="Blow them out";toast("Close your eyes and make a wish…");}
+function blowOut(){if(!lit)return;lit=false;stopMic();
+ candles.forEach(f=>{f.visible=false;for(let i=0;i<8;i++){const s=glow(0xd9d4ee,.4,f.position.x,f.position.y,f.position.z,cake,.6);s.material.blending=THREE.NormalBlending;smoke.push({s,life:1+i*.12,vx:rand(-.3,.3),vy:rand(.6,1.6)});}});
+ chime();setTimeout(chime,450);burst(innerWidth/2,innerHeight*.45,130);$("#cakeBtn").textContent="Light the candles";setTimeout(()=>open("#wishModal"),1500);}
+const cakeAction=()=>lit?blowOut():lightCandles();
+tappable(cake,cakeAction);$("#cakeBtn").onclick=cakeAction;
+let micStream,micTimer;
+function stopMic(){clearInterval(micTimer);if(micStream)micStream.getTracks().forEach(t=>t.stop());micStream=null;}
+$("#micBtn").onclick=async()=>{if(!lit)lightCandles();stopMic();
+ try{micStream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){toast("No mic access. Tap “Blow them out” instead.");return;}
+ const a=audio(),an=a.createAnalyser();an.fftSize=1024;a.createMediaStreamSource(micStream).connect(an);const d=new Uint8Array(1024);let loud=0;
+ toast("Blow into your mic!");micTimer=setInterval(()=>{an.getByteTimeDomainData(d);let s=0;d.forEach(v=>s+=((v-128)/128)**2);loud=Math.sqrt(s/1024)>.18?loud+1:0;if(loud>3)blowOut();},60);};
+
+/* ===== GIFTS ===== */
+const gifts=[];let opened=0,total=0;
+const PAL=[0xff9cc4,0xaed4ff,0xc3b4ff,0xf1c0a8,0x3d478f,0xffc9de];
+function gift(x,z,s,color,ribbon,action,name){
+ const g=new THREE.Group();g.position.set(x,height(x,z),z);g.rotation.y=Math.atan2(-x,20-z);scene.add(g);
+ const m=mat(color,{emissive:color,emissiveIntensity:.18}),r=metal(ribbon);
+ mesh(box(s,s*.8,s),m,0,s*.4,0,g);mesh(box(s*.18,s*.81,s*1.02),r,0,s*.4,0,g);mesh(box(s*1.02,s*.81,s*.18),r,0,s*.4,0,g);
+ const lid=new THREE.Group();lid.position.set(0,s*.8,-s*.56);g.add(lid);
+ mesh(box(s*1.12,s*.22,s*1.12),m,0,s*.11,s*.56,lid);mesh(box(s*.2,s*.23,s*1.14),r,0,s*.11,s*.56,lid);
+ [-1,1].forEach(d=>{const t=mesh(new THREE.TorusGeometry(s*.17,s*.055,8,18),r,d*s*.15,s*.34,s*.56,lid);t.rotation.y=d*.5;});
+ const gl=glow(0xffe1b0,s*3,0,s,0,g,0);const G={g,lid,gl,open:0};gifts.push(G);total++;
+ if(name)label(name,0,s*2.4,0,g,7);
+ tappable(g,()=>{if(!G.open){G.open=1;opened++;$("#count").textContent=`Gifts ${opened}/${total}`;burst(tapX,tapY,35);chime();}action();});
+ return G;}
+gift(-10,7,2.3,0xc3b4ff,0xffe3f0,()=>setTimeout(()=>open("#poemModal"),700),"A poem for you");
+gift(10,7,2.1,0xaed4ff,0xff8fbd,()=>{if(!playing)toggleSong();setTimeout(()=>open("#songModal"),700);},"Your song");
+NOTES.forEach((n,i)=>{const a=i/NOTES.length*6.283+.12,r=21+(i%3)*6.5;gift(Math.cos(a)*r,Math.sin(a)*r,rand(1.2,1.9),PAL[i%6],i%2?0xffffff:0xfff0d0,()=>toast(n));});
+$("#count").textContent=`Gifts 0/${total}`;
+$("#count").onclick=()=>{const G=gifts.find(g=>!g.open);if(G)flyTo(G.g.position.x,G.g.position.z,16);else toast("You opened every single one!");};
+/* floating card stand */
+const stand=new THREE.Group();stand.position.set(0,0,-11);scene.add(stand);const floatCards=[];
+[0xffc4da,0xc3e2ff,0xc9caff,0xf1c9b8,0xffd9e8,0xb9d4ff].forEach((c,i)=>{const x=(i<3?-1:1)*(7+(i%3)*2.6);const m=mesh(box(2,2.7,.08),mat(c,{emissive:c,emissiveIntensity:.35}),x,4+(i%3),0,stand);
+ mesh(hg,hearts[i%3],0,0,.08,m).scale.set(1.6,1.6,1);floatCards.push(m);});
+tappable(stand,()=>open("#cardsModal"));
+
+/* ===== CARS: original dream builds ===== */
+const carList=[];
+function car(name,x,z,color,stripe,style){
+ const g=new THREE.Group();g.position.set(x,height(x,z),z);g.rotation.y=Math.atan2(-x,-z)+1.25;scene.add(g);
+ const paint=mat(color,{metalness:.6,roughness:.2,emissive:color,emissiveIntensity:.18});
+ const side=(pts,w,m)=>{const s=new THREE.Shape();s.moveTo(...pts[0]);pts.slice(1).forEach(p=>p.length>2?s.quadraticCurveTo(...p):s.lineTo(...p));
+  const o=mesh(new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelSize:.14,bevelThickness:.14,bevelSegments:3}),m,0,0,-w/2,g);return o;};
+ const bodies=[[[-2.8,.5],[2.9,.5],[2.9,.8],[.9,1.25],[-2.7,1.45]],
+  [[-2.7,.5],[2.7,.5],[1.4,1.5,2.9,1.1],[-1.6,1.5],[-2.7,1.1,-2.8,1.5]],
+  [[-2.6,.5],[2.8,.5],[2.6,1.1,3,1],[.6,1.2],[-1.8,1.35],[-2.6,1,-2.8,1.3]]];
+ const cabins=[[[-1.6,1.35],[1,1.2],[-.1,1.95],[-.9,1.95]],[[-1.7,1.4],[1,1.35],[-.3,2.45,.5,2.3],[-1.7,1.4,-1.2,2.4]],[[-1.3,1.25],[.7,1.15],[-.2,1.9,.3,1.9],[-1.3,1.25,-1,1.9]]];
+ side(bodies[style],2.2,paint);side(cabins[style],1.7,mat(0x1b2150,{metalness:.8,roughness:.1}));
+ mesh(box(4.4,.08,.35),metal(stripe),0,.95,1.27,g);mesh(box(4.4,.08,.35),metal(stripe),0,.95,-1.27,g);
+ if(style===0){mesh(box(.6,.1,2.4),metal(stripe),-2.6,1.95,0,g);[-.8,.8].forEach(d=>mesh(box(.15,.5,.15),paint,-2.55,1.65,d,g));}
+ [-1.75,1.8].forEach(wx=>[-1.25,1.25].forEach(wz=>{mesh(cyl(.6,.6,.45,24),mat(0x15142b),wx,.6,wz,g).rotation.x=Math.PI/2;
+  mesh(cyl(.34,.34,.48,6),metal(stripe),wx,.6,wz,g).rotation.x=Math.PI/2;}));
+ [-.7,.7].forEach(d=>{mesh(box(.12,.12,.5),new THREE.MeshBasicMaterial({color:0xfff6d8}),3,.82,d,g);glow(0xfff0c0,1.2,3.1,.82,d,g);mesh(box(.12,.12,.6),new THREE.MeshBasicMaterial({color:0xff4f86}),-2.93,1.05,d,g);});
+ glow(stripe,7,0,.1,0,g,.35);label(name,0,3.4,0,g,5);carList.push(g);
+ tappable(g,()=>{toast(`${name}: yours, birthday boy. Vroom.`);engine();burst(tapX,tapY,20);});}
+function engine(){const a=audio(),t=a.currentTime,o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type="sawtooth";f.type="lowpass";f.frequency.value=500;
+ o.frequency.setValueAtTime(55,t);o.frequency.exponentialRampToValueAtTime(190,t+.5);o.frequency.exponentialRampToValueAtTime(70,t+1.1);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);o.connect(f);f.connect(g);g.connect(a.destination);o.start(t);o.stop(t+1.2);}
+car("Rose Comet",-24,-6,0xff8fbd,0xbfe0ff,0); car("Moonline GT",24,-6,0x9cc8ff,0xffb6d2,1); car("Silver Sona",-21,-18,0xd9def0,0xff9cc4,2);
+car("Golden Hour",21,-18,0xffc27a,0xfff4f8,0); car("Midnight Jaan",-25,8,0x3b3f8f,0xc3b4ff,1); car("Candy Drift",25,8,0xc7a8ff,0xb7e6ff,2);
+
+/* ===== BUNNIES ===== */
+const bunnies=[];
+for(let i=0;i<22;i++){const g=new THREE.Group(),m=mat(pick([0xffffff,0xffe1ec,0xe4e2ff]),{emissive:0x554466,emissiveIntensity:.3});
+ mesh(sph(.6),m,0,.6,0,g).scale.set(.9,.9,1.15);mesh(sph(.42),m,0,1.15,.55,g);mesh(sph(.22),m,0,.75,-.7,g);
+ [-.17,.17].forEach(x=>{const e=mesh(sph(.14),m,x,1.8,.45,g);e.scale.set(.8,3,.5);e.rotation.z=-x;
+  mesh(sph(.055),mat(0x241c3c),x*1.1,1.23,.93,g);});
+ mesh(sph(.06),mat(0xff7faa),0,1.08,.97,g);
+ const a=rand(0,6.28),r=i<6?rand(9,13):rand(17,55);g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);scene.add(g);
+ const b={g,dir:rand(0,6.28),ph:rand(0,6),home:g.position.clone(),boost:0};bunnies.push(b);
+ tappable(g,()=>{b.boost=1;burst(tapX,tapY,14);toast("Boop! The bunny says happy birthday.");});}
+
+/* ===== CAMERA & CONTROLS ===== */
+const focus=new V(0,0,0),goal=new V(0,0,0),keys={},joy={x:0,y:0};
+let yaw=0,pitch=.13,dist=42,flying=false,tapX=0,tapY=0;
+const fitDist=()=>Math.min(74,Math.max(40,30/camera.aspect+6));
+dist=fitDist();
+function flyTo(x,z,d){goal.set(x,0,z);flying=true;dist=d;if(x||z)yaw=Math.atan2(-x,20-z);else yaw=0;pitch=.22;}
+document.querySelector('[data-go="cake"]').onclick=()=>flyTo(0,0,23);
+document.querySelector('[data-go="poem"]').onclick=()=>flyTo(-10,7,15);
+let carI=0;document.querySelector('[data-go="cars"]').onclick=()=>{const p=carList[carI++%carList.length].position;flyTo(p.x,p.z,17);};
+addEventListener("keydown",e=>{if(e.key==="Escape")closeAll();if(document.querySelector(".modal.on"))return;keys[e.key.toLowerCase()]=true;if(e.key.startsWith("Arrow"))e.preventDefault();});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});
+const cv=renderer.domElement,ptr=new Map();let moved=0,pinch=0;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===1)moved=0;else moved=99;});
+cv.addEventListener("pointermove",e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)dist*=pinch/d;pinch=d;}
+ else{moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.005;pitch+=dy*.003;}
+ pitch=Math.min(1.1,Math.max(-.05,pitch));dist=Math.min(90,Math.max(10,dist));});
+const ray=new THREE.Raycaster();
+function up(e){ptr.delete(e.pointerId);pinch=0;if(e.type!=="pointerup"||moved>8)return;tapX=e.clientX;tapY=e.clientY;
+ ray.setFromCamera({x:tapX/innerWidth*2-1,y:-tapY/innerHeight*2+1},camera);
+ const hit=ray.intersectObjects(tappables,true).find(h=>!h.object.isSprite);if(!hit)return;
+ let o=hit.object;while(o&&!o.userData.tap)o=o.parent;if(o)o.userData.tap();}
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();dist=Math.min(90,Math.max(10,dist+e.deltaY*.03));},{passive:false});
+const jEl=$("#joy"),knob=$("#knob");let jid=null;
+function jMove(e){const r=jEl.getBoundingClientRect();let x=(e.clientX-r.left-54)/40,y=(e.clientY-r.top-54)/40;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}joy.x=x;joy.y=y;knob.style.transform=`translate(${x*32}px,${y*32}px)`;}
+jEl.onpointerdown=e=>{jid=e.pointerId;jEl.setPointerCapture(jid);jMove(e);};jEl.onpointermove=e=>{if(e.pointerId===jid)jMove(e);};
+jEl.onpointerup=jEl.onpointercancel=()=>{jid=null;joy.x=joy.y=0;knob.style.transform="";};
+if(matchMedia("(pointer:coarse)").matches)$("#hint").textContent="Drag to look, pinch to zoom, joystick to wander, tap things";
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);sizeFx();});
+
+/* ===== LOOP ===== */
+const clock=new THREE.Clock();
+function frame(){
+ requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x, mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+ if(mx||mz){flying=false;const s=18*dt;focus.x+=(mx*Math.cos(yaw)+mz*Math.sin(yaw))*s;focus.z+=(-mx*Math.sin(yaw)+mz*Math.cos(yaw))*s;
+  const l=Math.hypot(focus.x,focus.z);if(l>110){focus.x*=110/l;focus.z*=110/l;}}
+ if(flying){focus.lerp(goal,.05);if(focus.distanceTo(goal)<.1)flying=false;}
+ const fy=height(focus.x,focus.z),look=fy+2+smooth(14,45,dist)*7;
+ camera.position.set(focus.x+Math.sin(yaw)*Math.cos(pitch)*dist,look+Math.sin(pitch)*dist,focus.z+Math.cos(yaw)*Math.cos(pitch)*dist);
+ camera.position.y=Math.max(camera.position.y,height(camera.position.x,camera.position.z)+2);
+ camera.lookAt(focus.x,look,focus.z);
+ $("#cakebar").classList.toggle("on",lit||(Math.hypot(focus.x,focus.z)<8&&dist<32));
+ title.position.y=18.5+Math.sin(t*.7)*.35;title.rotation.y=Math.sin(t*.3)*.08;
+ stars.material.opacity=.8+Math.sin(t*2)*.2;
+ bulbs.forEach((b,i)=>b.material.opacity=.65+Math.sin(t*3+i*1.7)*.35);
+ candles.forEach((f,i)=>f.scale.set(.8+Math.sin(t*14+i)*.08,1.15+Math.sin(t*11+i*2)*.18,1));
+ flameL.intensity=lit?1.6+Math.sin(t*13)*.2:0;
+ for(let i=smoke.length-1;i>=0;i--){const s=smoke[i];s.life-=dt*.6;s.s.position.x+=s.vx*dt;s.s.position.y+=s.vy*dt;s.s.scale.multiplyScalar(1+dt*.8);s.s.material.opacity=Math.max(0,Math.min(1,s.life)*.5);
+  if(s.life<=0){cake.remove(s.s);s.s.material.dispose();smoke.splice(i,1);}}
+ gifts.forEach(G=>{if(G.open){G.lid.rotation.x+=(-2-G.lid.rotation.x)*.08;G.gl.material.opacity=.45+Math.sin(t*3)*.1;}});
+ floatCards.forEach((c,i)=>{c.position.y=4+(i%3)+Math.sin(t+i)*.4;c.rotation.y=Math.sin(t*.6+i)*.35;});
+ bunnies.forEach(b=>{const p=b.g.position;b.ph+=dt*(4+b.boost*6);b.boost*=.98;
+  const hop=Math.max(0,Math.sin(b.ph));if(hop>0){p.x+=Math.sin(b.dir)*dt*2.2;p.z+=Math.cos(b.dir)*dt*2.2;}else b.dir+=(Math.random()-.5)*.2;
+  if(p.distanceTo(b.home)>7||Math.hypot(p.x,p.z)<7)b.dir=Math.hypot(p.x,p.z)<7?Math.atan2(p.x,p.z):Math.atan2(b.home.x-p.x,b.home.z-p.z);
+  p.y=height(p.x,p.z)+hop*(.9+b.boost*2);b.g.rotation.y=b.dir;});
+ shoot.forEach(s=>{if(s.life>0){s.life-=dt;s.l.position.x-=dt*90;s.l.position.y-=dt*32;s.l.material.opacity=Math.min(1,s.life*2);if(s.life<=0){s.l.visible=false;s.wait=rand(2,8);}}
+  else if((s.wait-=dt)<0){s.life=1;s.l.visible=true;s.l.position.set(rand(-60,200),rand(120,190),-300);}});
+ if(playing){const e=audio().currentTime-songStart;$("#fill").style.width=Math.max(0,Math.min(100,e/LEN*100))+"%";}
+ drawFx(t);renderer.render(scene,camera);
+}
+frame();$("#loading").remove();
+}
+</script>
+</body>
+</html>
